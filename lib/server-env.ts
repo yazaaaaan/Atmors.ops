@@ -42,7 +42,8 @@ let cached: z.infer<typeof schema> | undefined
 export function serverEnv() {
   cached ??= schema.parse({
     APP_URL: process.env.APP_URL,
-    SUPABASE_SERVICE_ROLE_KEY: blankToUndefined(process.env.SUPABASE_SERVICE_ROLE_KEY),
+    // Netlify has it as SUPABASE_SERVICE_ROLE_KEY1
+    SUPABASE_SERVICE_ROLE_KEY: blankToUndefined(process.env.SUPABASE_SERVICE_ROLE_KEY) ?? blankToUndefined(process.env.SUPABASE_SERVICE_ROLE_KEY1),
     CRON_SECRET: blankToUndefined(process.env.CRON_SECRET),
     NOTIFICATION_WEBHOOK_URL: blankToUndefined(process.env.NOTIFICATION_WEBHOOK_URL),
     NOTIFICATION_WEBHOOK_SECRET: blankToUndefined(process.env.NOTIFICATION_WEBHOOK_SECRET),
