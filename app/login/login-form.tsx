@@ -197,7 +197,7 @@ export function LoginForm({ next, linkError }: { next: string; linkError: boolea
           </button>
         </form>
       )}
-      <p className="hint">Joining a team? Ask its admin to invite you.</p>
+      <p className="hint">New here? Use “Request access” below. You’ll get an email once you’re approved.</p>
     </div>
   )
 }
