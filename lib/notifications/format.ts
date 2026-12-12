@@ -18,6 +18,7 @@ export function describeNotification(n: { type: string; task_id: string | null; 
     : n.type === 'lead_drafts_waiting' ? '/leads/approvals'
     : n.type === 'lead_reply_hot' ? '/leads/conversations'
     : n.type === 'meeting_booked' ? '/meetings/upcoming'
+    : n.type === 'join_requested' ? '/team#requests'
     : n.task_id
     ? `/tasks/${n.task_id}`
     : typeof help === 'string' && /^[0-9a-f-]{36}$/i.test(help) ? `/help#h-${help}`

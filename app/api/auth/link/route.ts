@@ -91,10 +91,13 @@ export async function POST(req: NextRequest) {
     return reply(BLOCKED, 429)
   }
 
-  let access = decideAccess({ profile, memberships: memberships ?? [], invitations: invitations ?? [] })
-  // Signed up but hasn't created their company yet: let them back in to finish.
-  if (access === 'not_invited' && (await admin.rpc('signup_pending', { p_email: email })).data === true) access = 'invited'
+  const access = decideAccess({ profile, memberships: memberships ?? [], invitations: invitations ?? [] })
   if (access !== 'member' && access !== 'invited') {
+    // Asked to join and still waiting: say so instead of "not on the team".
+    if (access === 'not_invited' && (await admin.rpc('join_request_pending', { p_email: email })).data === true) {
+      record('checked')
+      return reply({ status: access, title: 'Waiting for approval', message: 'Your request to join is waiting for approval. You’ll get an email with a sign-in link once it’s approved.' })
+    }
     record('denied', access)
     return reply({ status: access, title: ACCESS_TITLE[access], message: ACCESS_MESSAGE[access] })
   }

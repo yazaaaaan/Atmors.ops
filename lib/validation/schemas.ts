@@ -131,6 +131,7 @@ export const inviteSchema = z.object({
   email: z.email().max(320).transform((e) => e.toLowerCase()),
   role: z.enum(ASSIGNABLE_ROLES).default('member'),
 })
+export const joinDecisionSchema = z.object({ decision: z.enum(['approve', 'reject']) })
 export const memberUpdateSchema = z
   .object({ role: z.enum(ASSIGNABLE_ROLES).optional(), status: z.enum(['active', 'deactivated']).optional() })
   .refine((v) => v.role || v.status, 'Nothing to update')

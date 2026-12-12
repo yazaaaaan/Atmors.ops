@@ -4,7 +4,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { Notice } from '@/components/ui/states'
 
-type Reply = { status: 'sent' | 'exists' | 'rate_limited' | 'error'; message?: string }
+type Reply = { status: 'requested' | 'exists' | 'rate_limited' | 'error'; message?: string }
 
 export function SignupForm() {
   const [state, setState] = useState<'idle' | 'busy' | 'sent'>('idle')
@@ -20,13 +20,13 @@ export function SignupForm() {
     try {
       const res = await fetch('/api/auth/signup', {
         method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ full_name: fd.get('full_name'), email: String(fd.get('email') ?? '').trim().toLowerCase(), company_name: fd.get('company_name') }),
+        body: JSON.stringify({ full_name: fd.get('full_name'), email: String(fd.get('email') ?? '').trim().toLowerCase(), note: String(fd.get('note') ?? '') }),
       })
       r = (await res.json()) as Reply
     } catch {
       r = { status: 'error', message: 'Network error — check your connection and try again.' }
     }
-    if (r.status === 'sent') return setState('sent')
+    if (r.status === 'requested') return setState('sent')
     setState('idle')
     setError({ text: r.message ?? 'Something went wrong. Try again.', signIn: r.status === 'exists' })
   }
@@ -34,7 +34,7 @@ export function SignupForm() {
   if (state === 'sent') {
     return (
       <Notice tone="success">
-        Check <strong>{email}</strong>. Open the link in the email to create your company. It can take a minute to arrive; check spam too.
+        Request sent. Once it’s approved, we’ll email <strong>{email}</strong> a link to sign in. Check spam too.
       </Notice>
     )
   }
@@ -45,12 +45,12 @@ export function SignupForm() {
         <input id="full_name" name="full_name" required maxLength={120} autoComplete="name" className="input" />
       </div>
       <div>
-        <label htmlFor="email" className="label">Work email</label>
+        <label htmlFor="email" className="label">Email</label>
         <input id="email" name="email" type="email" required maxLength={320} autoComplete="email" className="input" value={email} onChange={(e) => setEmail(e.target.value)} />
       </div>
       <div>
-        <label htmlFor="company_name" className="label">Company name</label>
-        <input id="company_name" name="company_name" required maxLength={120} autoComplete="organization" className="input" />
+        <label htmlFor="note" className="label">Note <span className="muted font-normal">(optional)</span></label>
+        <textarea id="note" name="note" maxLength={500} rows={3} className="input" placeholder="Who you are, or what you’ll work on" />
       </div>
       {error && (
         <Notice tone="error">
@@ -58,7 +58,7 @@ export function SignupForm() {
         </Notice>
       )}
       <button className="btn-primary w-full" disabled={state === 'busy'} aria-busy={state === 'busy'}>
-        {state === 'busy' ? 'Sending…' : 'Email me a link to get started'}
+        {state === 'busy' ? 'Sending…' : 'Request access'}
       </button>
     </form>
   )

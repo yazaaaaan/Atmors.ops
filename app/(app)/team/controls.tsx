@@ -9,7 +9,7 @@ import { Notice } from '@/components/ui/states'
 import { zonedLocalToUtc } from '@/lib/dates'
 import { useRefresh } from '@/lib/client/use-refresh'
 
-export function InviteForm() {
+export function InviteForm({ memberOnly = false }: { memberOnly?: boolean }) {
   const [msg, setMsg] = useState<{ tone: 'success' | 'error'; text: string } | null>(null)
   const [working, setBusy] = useState(false)
   const [refreshing, refresh] = useRefresh()
@@ -24,7 +24,7 @@ export function InviteForm() {
       email_issue: 'not_configured' | 'bad_key' | 'already_registered' | 'send_failed' | null
       diagnostics?: { configured_key: string; supabase_error: string | null }
     }>(
-      '/api/team/invitations', 'POST', { email: fd.get('email'), role: fd.get('role') })
+      '/api/team/invitations', 'POST', { email: fd.get('email'), role: memberOnly ? 'member' : fd.get('role') })
     setBusy(false)
     if (!r.ok) return setMsg({ tone: 'error', text: r.details?.[0]?.message ?? r.message })
     const text = {
@@ -42,24 +42,26 @@ export function InviteForm() {
     refresh()
   }
   return (
-    <form onSubmit={onSubmit} className="grid gap-3 sm:grid-cols-[1fr_10rem_auto] sm:items-end">
+    <form onSubmit={onSubmit} className={`grid gap-3 sm:items-end ${memberOnly ? 'sm:grid-cols-[1fr_auto]' : 'sm:grid-cols-[1fr_10rem_auto]'}`}>
       <div>
         <label htmlFor="inv-email" className="label">Email</label>
         <input id="inv-email" name="email" type="email" required maxLength={320} className="input" />
       </div>
-      <div>
-        <label htmlFor="inv-role" className="label">Role</label>
-        <select id="inv-role" name="role" className="input" defaultValue="member">
-          {ASSIGNABLE_ROLES.map((r) => <option key={r} value={r} className="capitalize">{r}</option>)}
-        </select>
-      </div>
-      <button className="btn-primary" disabled={busy}>{busy ? 'Inviting…' : 'Invite'}</button>
-      {msg && <div className="sm:col-span-3"><Notice tone={msg.tone}>{msg.text}</Notice></div>}
+      {!memberOnly && (
+        <div>
+          <label htmlFor="inv-role" className="label">Role</label>
+          <select id="inv-role" name="role" className="input" defaultValue="member">
+            {ASSIGNABLE_ROLES.map((r) => <option key={r} value={r} className="capitalize">{r}</option>)}
+          </select>
+        </div>
+      )}
+      <button className="btn-primary" disabled={busy}>{busy ? 'Inviting…' : memberOnly ? 'Invite as member' : 'Invite'}</button>
+      {msg && <div className={memberOnly ? 'sm:col-span-2' : 'sm:col-span-3'}><Notice tone={msg.tone}>{msg.text}</Notice></div>}
     </form>
   )
 }
 
-export function MemberControls({ userId, role, status, name }: { userId: string; role: Role; status: 'active' | 'deactivated'; name: string }) {
+export function MemberControls({ userId, role, status, name, canChangeRole = true }: { userId: string; role: Role; status: 'active' | 'deactivated'; name: string; canChangeRole?: boolean }) {
   const patch = async (body: Record<string, string>) => {
     const r = await api(`/api/team/members/${userId}`, 'PATCH', body)
     if (!r.ok) return r.message
@@ -68,14 +70,16 @@ export function MemberControls({ userId, role, status, name }: { userId: string;
   }
   return (
     <div className="flex flex-wrap gap-2 md:justify-end">
-      <ActionDialog
-        trigger="Change role"
-        triggerClass="btn-ghost min-h-10 md:min-h-8 px-2 py-1"
-        title={`Change role for ${name}`}
-        confirmLabel="Save"
-        fields={[{ name: 'role', label: 'Role', type: 'select', defaultValue: role, options: ASSIGNABLE_ROLES.map((r) => ({ value: r, label: r })) }]}
-        onConfirm={(v) => patch({ role: v.role ?? role })}
-      />
+      {canChangeRole && (
+        <ActionDialog
+          trigger="Change role"
+          triggerClass="btn-ghost min-h-10 md:min-h-8 px-2 py-1"
+          title={`Change role for ${name}`}
+          confirmLabel="Save"
+          fields={[{ name: 'role', label: 'Role', type: 'select', defaultValue: role, options: ASSIGNABLE_ROLES.map((r) => ({ value: r, label: r })) }]}
+          onConfirm={(v) => patch({ role: v.role ?? role })}
+        />
+      )}
       {status === 'active' ? (
         <ActionDialog
           trigger="Deactivate"
@@ -231,5 +235,39 @@ export function CancelMeeting({ id, title }: { id: string; title: string }) {
         return null
       }}
     />
+  )
+}
+
+// Approve or reject a request to join (team owners).  Tags: FR-001 FR-002
+export function JoinRequestControls({ id, name }: { id: string; name: string }) {
+  const decide = (decision: 'approve' | 'reject') => async () => {
+    const r = await api<{ status: 'approved' | 'rejected'; email_sent?: boolean; email_issue?: string | null }>(
+      `/api/team/join-requests/${id}`, 'POST', { decision })
+    if (!r.ok) return r.message
+    if (r.data.status === 'rejected') toast(`${name}'s request was rejected`)
+    else if (r.data.email_sent) toast(`${name} approved: sign-in email sent`)
+    else toast(`${name} approved. The email didn't go out; they can sign in from the login page to join.`)
+    return null
+  }
+  return (
+    <div className="flex flex-wrap gap-2">
+      <ActionDialog
+        trigger="Approve"
+        triggerClass="btn-primary min-h-10 md:min-h-8 px-3 py-1"
+        title={`Approve ${name}?`}
+        description="They get an email with a sign-in link and join the team as a member."
+        confirmLabel="Approve"
+        onConfirm={decide('approve')}
+      />
+      <ActionDialog
+        trigger="Reject"
+        triggerClass="btn-ghost min-h-10 md:min-h-8 px-2 py-1 text-danger"
+        title={`Reject ${name}'s request?`}
+        description="They aren't told. They can't ask again for 30 days."
+        confirmLabel="Reject"
+        confirmClass="btn-danger"
+        onConfirm={decide('reject')}
+      />
+    </div>
   )
 }
