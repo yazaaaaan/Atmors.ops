@@ -12,5 +12,6 @@ export const POST = route({ body: inviteSchema, limit: 20 }, async ({ body, supa
   const invitation = unwrap(
     await supabase.rpc('invite_member', { p_organization_id: ctx.organization.id, p_email: body.email, p_role: body.role }),
   )
-  return { invitation, ...(await sendInvitationEmail(body.email)) }
+  const from = { invitedBy: ctx.profile.full_name || ctx.email, team: ctx.organization.name }
+  return { invitation, ...(await sendInvitationEmail(body.email, from)) }
 })

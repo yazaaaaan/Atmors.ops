@@ -2,6 +2,8 @@
 // join requests). Only call after the database has authorized and recorded the
 // invitation. Someone who already has an account (e.g. a removed member asked
 // back) gets a one-time sign-in link to the accept page instead.
+// The sender's name and the team name go to Supabase as {{ .Data.invited_by }}
+// and {{ .Data.team }} for the "Invite user" email template.
 // Tags: FR-002 SEC-AUTHZ
 import 'server-only'
 import { createClient } from '@supabase/supabase-js'
@@ -18,7 +20,7 @@ export type InviteEmailResult = {
   diagnostics?: { configured_key: string; supabase_error: string | null }
 }
 
-export async function sendInvitationEmail(email: string): Promise<InviteEmailResult> {
+export async function sendInvitationEmail(email: string, from?: { invitedBy: string; team: string }): Promise<InviteEmailResult> {
   let emailSent = false
   let emailIssue: InviteEmailIssue | null = null
   let lastError: string | null = null
@@ -27,7 +29,10 @@ export async function sendInvitationEmail(email: string): Promise<InviteEmailRes
     console.error('[invite] SUPABASE_SERVICE_ROLE_KEY is not set; invitation email not sent')
   } else {
     const redirectTo = `${appOrigin()}/auth/callback?next=/onboarding`
-    let { error } = await createAdminClient().auth.admin.inviteUserByEmail(email, { redirectTo })
+    let { error } = await createAdminClient().auth.admin.inviteUserByEmail(email, {
+      redirectTo,
+      ...(from ? { data: { invited_by: from.invitedBy, team: from.team } } : {}),
+    })
     if (error && /already|registered|exists/i.test(error.message)) {
       ;({ error } = await createClient(publicEnv.NEXT_PUBLIC_SUPABASE_URL, publicEnv.NEXT_PUBLIC_SUPABASE_ANON_KEY, { auth: { persistSession: false } })
         .auth.signInWithOtp({ email, options: { shouldCreateUser: false, emailRedirectTo: redirectTo } }))
