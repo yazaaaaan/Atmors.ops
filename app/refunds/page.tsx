@@ -9,7 +9,7 @@ export default function Refunds() {
     <PublicShell>
       <Policy title="Refunds and cancellation" updated="10 November 2026">
         <h2>Free trial</h2>
-        <p>Every company gets 14 days free, with no card needed. If you choose a plan during the trial, the first charge happens when the trial ends; cancel before then and you&apos;re never charged.</p>
+        <p>Every company gets 30 days free, with no card needed. If you choose a plan during the trial, the first charge happens when the trial ends; cancel before then and you&apos;re never charged.</p>
 
         <h2>Cancelling</h2>
         <p>An admin can cancel any time from Settings → Billing → Manage billing. Your plan keeps working until the end of the month you&apos;ve paid for and then isn&apos;t renewed. Your data stays; AI features and new invitations stop until you choose a plan again.</p>

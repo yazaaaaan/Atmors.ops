@@ -15,7 +15,7 @@ export default function Pricing() {
     <PublicShell wide>
       <div className="max-w-2xl">
         <h1 className="text-[2.2rem] leading-[1.1] font-bold tracking-[-0.03em]">Simple monthly plans.</h1>
-        <p className="muted mt-3 text-base">Every company starts with a 14-day free trial of everything, with no card needed. Pick a plan when you&apos;re ready; you&apos;re only charged once the trial ends.</p>
+        <p className="muted mt-3 text-base">Every company starts with a 30-day free trial of everything, with no card needed. Pick a plan when you&apos;re ready; you&apos;re only charged once the trial ends.</p>
       </div>
       <div className="mt-10 grid gap-5 md:grid-cols-2">
         {PLANS.map((p) => (

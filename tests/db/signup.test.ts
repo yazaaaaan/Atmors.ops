@@ -33,7 +33,7 @@ describe('sign-up', () => {
     expect(await db.as<{ company_name: string }>(u, `select * from public.my_signup()`)).toEqual([{ company_name: 'New Agency' }])
     await expectCode(create(u, 'X', 'Mars/Base'), 'OT422')
     const [o] = await create(u)
-    expect(o).toMatchObject({ owner_id: u.id, ai_enabled: false, created_via_signup: true })
+    expect(o).toMatchObject({ owner_id: u.id, ai_enabled: true, created_via_signup: true })
     const [m] = await db.as<{ role: string }>(u, `select role from public.memberships where organization_id = $1`, [o.id])
     expect(m.role).toBe('admin')
     // One company per sign-up.
@@ -52,14 +52,16 @@ describe('sign-up', () => {
 })
 
 describe('platform admin', () => {
-  it('lists companies and switches AI on, and nobody else can', async () => {
+  it('lists companies and switches AI off and on, and nobody else can', async () => {
     await expectCode(db.as(s.member, `select * from public.platform_companies()`), 'OT403')
     const u = await db.createUser('second@agency.test')
     await signup(u.email)
     const [o] = await create(u, 'Second Agency')
     const list = await db.as<{ id: string; name: string; owner_email: string; ai_enabled: boolean }>(platform, `select * from public.platform_companies()`)
-    expect(list.find((c) => c.id === o.id)).toMatchObject({ name: 'Second Agency', owner_email: 'second@agency.test', ai_enabled: false })
-    // The company's own owner can't approve itself.
+    // Trial companies start with AI on; the platform admin can switch it off.
+    expect(list.find((c) => c.id === o.id)).toMatchObject({ name: 'Second Agency', owner_email: 'second@agency.test', ai_enabled: true })
+    await db.as(platform, `select public.set_company_ai($1, false)`, [o.id])
+    // The company's own owner can't switch it back on.
     await expectCode(db.as(u, `select public.set_company_ai($1, true)`, [o.id]), 'OT403')
     await expect(db.as(u, `update public.organizations set ai_enabled = true where id = $1`, [o.id])).rejects.toThrow()
     await db.as(platform, `select public.set_company_ai($1, true)`, [o.id])
@@ -75,6 +77,7 @@ describe('platform admin', () => {
     const [o] = await create(u, 'Third Agency')
     const [p] = await db.as<{ id: string }>(u, `select * from public.save_content_person($1, null, 'inhouse', 'Tia', '', 'Founder', 3, 'active', null, null, null, '')`, [o.id])
     const [post] = await db.as<{ id: string }>(u, `select * from public.save_content_post($1, null, $2, 'Topic', 'idea', null, null, '', '', '')`, [o.id, p.id])
+    await db.as(platform, `select public.set_company_ai($1, false)`, [o.id])
     await expectCode(db.as(u, `select public.start_content_image($1, 'cf-flux-2-klein', '1:1', 'a prompt')`, [post.id]), 'OT403')
     await db.as(platform, `select public.set_company_ai($1, true)`, [o.id])
     await db.as(u, `select public.start_content_image($1, 'cf-flux-2-klein', '1:1', 'a prompt')`, [post.id])

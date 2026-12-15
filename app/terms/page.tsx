@@ -20,7 +20,7 @@ export default function Terms() {
 
         <h2>Plans, trial and payment</h2>
         <ul>
-          <li>Every company starts with a 14-day free trial. After it ends, AI features and new invitations stop until a paid plan is chosen; your data stays.</li>
+          <li>Every company starts with a 30-day free trial. After it ends, AI features and new invitations stop until a paid plan is chosen; your data stays.</li>
           <li>Paid plans are billed monthly in advance through Dodo Payments, our merchant of record, which collects any tax that applies. Plan prices and limits are on the <Link className="link" href="/pricing">pricing page</Link>.</li>
           <li>You can cancel any time; see <Link className="link" href="/refunds">refunds and cancellation</Link>. We may change prices with at least 30 days&apos; notice by email before your next renewal.</li>
         </ul>

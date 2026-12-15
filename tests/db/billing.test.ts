@@ -27,11 +27,13 @@ const apply = (args: { id?: string; type: string; org?: string | null; email?: s
     [args.id ?? randomUUID(), args.type, args.org ?? null, args.email ?? null, args.sub ?? null, args.plan ?? null, args.status]).then((x) => x[0].r)
 
 describe('trial', () => {
-  it('a new company starts on a 14-day trial with 150 AI actions and 5 people', async () => {
+  it('a new company starts on a 30-day trial with AI on, 150 AI actions and 5 people', async () => {
     const { owner, org } = await signupCompany('Trialco')
     expect(org.plan).toBe('trial')
     expect(org.ai_monthly_limit).toBe(150)
-    expect(new Date(org.trial_ends_at).getTime() - Date.now()).toBeGreaterThan(13.9 * 86400_000)
+    expect(new Date(org.trial_ends_at).getTime() - Date.now()).toBeGreaterThan(29.9 * 86400_000)
+    expect(new Date(org.trial_ends_at).getTime() - Date.now()).toBeLessThan(30.1 * 86400_000)
+    expect((org as { ai_enabled?: boolean }).ai_enabled).toBe(true)
     const [st] = await db.as<{ seats: number; seats_used: number; effective_plan: string }>(owner, `select * from public.billing_status($1)`, [org.id])
     expect(st).toMatchObject({ seats: 5, seats_used: 1, effective_plan: 'trial' })
     // Seats: 1 member + 4 pending invitations fill the 5.

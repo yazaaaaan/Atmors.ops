@@ -35,7 +35,7 @@ export function CreateCompany({ suggested, zones }: { suggested: string; zones: 
       </div>
       {error && <Notice tone="error">{error}</Notice>}
       <button className="btn-primary w-full" disabled={busy} aria-busy={busy}>{busy ? 'Creating…' : 'Create company'}</button>
-      <p className="muted text-sm">You&apos;ll be the owner. Invite your team from Team once you&apos;re in. AI features switch on after Atmors approves your company.</p>
+      <p className="muted text-sm">You&apos;ll be the owner. Invite your team from Team once you&apos;re in. Your 30-day free trial starts now, AI included.</p>
     </form>
   )
 }

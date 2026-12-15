@@ -197,7 +197,7 @@ export function LoginForm({ next, linkError }: { next: string; linkError: boolea
           </button>
         </form>
       )}
-      <p className="hint">New here? Use “Request access” below. You’ll get an email once you’re approved.</p>
+      <p className="hint">New here? Start a free 30-day trial below, no card needed.</p>
     </div>
   )
 }
