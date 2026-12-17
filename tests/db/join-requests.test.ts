@@ -1,4 +1,4 @@
-// Public "request to join" and owner-only admins (owner + co-owner) in the Atmors workspace.
+// Public "request to join" and team owners (owner + co-owner) in the Atmors workspace.
 // Tags: FR-001 FR-002 SEC-AUTHZ SEC-ABUSE
 import { randomUUID } from 'node:crypto'
 import { beforeAll, describe, expect, it } from 'vitest'
@@ -149,20 +149,29 @@ describe('requests to join', () => {
   })
 })
 
-describe('owners are the only admins', () => {
-  it('the owner can only invite members', async () => {
-    await expectCode(db.as(owner, `select public.invite_member($1, 'boss2@x.test', 'admin')`, [ids.org]), 'OT422')
-    await expectCode(db.as(owner, `select public.invite_member($1, 'rev2@x.test', 'reviewer')`, [ids.org]), 'OT422')
+describe('owners manage the team and pick roles', () => {
+  it('the owner can invite admins, reviewers and members', async () => {
+    const [a] = await db.as<{ role: string }>(owner, `select * from public.invite_member($1, 'boss2@x.test', 'admin')`, [ids.org])
+    expect(a!.role).toBe('admin')
+    const [r] = await db.as<{ role: string }>(owner, `select * from public.invite_member($1, 'rev2@x.test', 'reviewer')`, [ids.org])
+    expect(r!.role).toBe('reviewer')
     const [inv] = await db.as<{ role: string }>(owner, `select * from public.invite_member($1, 'plain@x.test', 'member')`, [ids.org])
     expect(inv!.role).toBe('member')
   })
 
-  it('nobody can be promoted, and the owner stays admin', async () => {
-    await expectCode(db.as(owner, `select public.set_member_role($1, $2, 'admin')`, [ids.org, ids.member]), 'OT422')
-    await expectCode(db.as(owner, `select public.set_member_role($1, $2, 'reviewer')`, [ids.org, ids.member]), 'OT422')
+  it('the owner can make someone an admin, and the owner stays admin', async () => {
+    await db.as(owner, `select public.set_member_role($1, $2, 'reviewer')`, [ids.org, ids.member])
+    expect(await role(ids.org, ids.member)).toBe('reviewer')
+    await db.as(owner, `select public.set_member_role($1, $2, 'admin')`, [ids.org, ids.member])
+    expect(await role(ids.org, ids.member)).toBe('admin')
+    await db.as(owner, `select public.set_member_role($1, $2, 'member')`, [ids.org, ids.member])
+    expect(await role(ids.org, ids.member)).toBe('member')
     await expectCode(db.as(owner, `select public.set_member_role($1, $2, 'member')`, [ids.org, ids.owner]), 'OT409')
-    // Former admins have no team powers left.
+    // Admins who aren't owners still can't add or remove people, or change roles.
+    await db.as(owner, `select public.set_member_role($1, $2, 'admin')`, [ids.org, ids.admin3])
     await expectCode(db.as(admin3, `select public.invite_member($1, 'x@x.test', 'member')`, [ids.org]), 'OT403')
+    await expectCode(db.as(admin3, `select public.set_member_role($1, $2, 'admin')`, [ids.org, ids.member]), 'OT403')
+    await db.as(owner, `select public.set_member_role($1, $2, 'member')`, [ids.org, ids.admin3])
   })
 
   it('the co-owner has the same powers, and owners cannot demote or switch off each other', async () => {
