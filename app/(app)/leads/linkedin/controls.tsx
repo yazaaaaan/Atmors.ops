@@ -294,11 +294,14 @@ function PagedTicks({ people, picked, setPicked, busy, startPage, tag }: {
           })}
         </nav>
       )}
-      <div className="flex flex-wrap items-center gap-2 text-sm">
-        <button type="button" className="btn-ghost btn-sm" disabled={busy || (!pageAll && picked.size >= MAX_PICK)} onClick={tickPage}>
-          {pageAll ? 'Untick this page' : `Tick this page (${rows.length})`}
-        </button>
-        <span className="text-ink-soft">{picked.size} ticked{picked.size >= MAX_PICK ? ` (max ${MAX_PICK})` : ''}</span>
+      <div className="flex flex-wrap items-center gap-3 rounded-md border border-line bg-canvas px-3 py-2 text-sm">
+        <label className="flex cursor-pointer items-center gap-2 font-medium">
+          <input type="checkbox" checked={pageAll} disabled={busy || (!pageAll && picked.size >= MAX_PICK)}
+            ref={(el) => { if (el) el.indeterminate = !pageAll && rows.some((p) => picked.has(p.id)) }}
+            onChange={tickPage} />
+          Select all on this page ({rows.length})
+        </label>
+        <span className="text-ink-soft">{picked.size} selected{picked.size >= MAX_PICK ? ` (max ${MAX_PICK})` : ''}</span>
         {picked.size > 0 && <button type="button" className="link text-sm" disabled={busy} onClick={() => setPicked(new Set())}>Clear</button>}
       </div>
       <ul className="grid max-h-64 gap-1 overflow-y-auto sm:grid-cols-2">

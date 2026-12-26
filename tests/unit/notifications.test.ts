@@ -10,6 +10,13 @@ vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: () => { throw new Er
 const { configuredChannels } = await import('@/lib/notifications/worker')
 
 describe('notification wording (toast, push, email)', () => {
+  it('app updates open their in-app page, never another site', () => {
+    const v = describeNotification({ type: 'app_update', task_id: null, payload: { title: 'Select all on this page', href: '/leads/linkedin?show=connect' } })
+    expect(v).toMatchObject({ title: 'New in Ops', detail: 'Select all on this page', href: '/leads/linkedin?show=connect' })
+    for (const href of ['//evil.com', 'https://evil.com', 'javascript:alert(1)', 42])
+      expect(describeNotification({ type: 'app_update', task_id: null, payload: { href } }).href).toBe('/notifications')
+  })
+
   it('uses the label, task title and feedback, and links to the task', () => {
     const v = describeNotification({ type: 'changes_requested', task_id: 't1', payload: { title: 'Launch post', feedback: 'Add pricing' } })
     expect(v).toEqual({ title: 'Changes requested on your work', detail: 'Launch post — “Add pricing”', href: '/tasks/t1', highlight: false })
